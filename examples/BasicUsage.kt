@@ -66,10 +66,15 @@ class ExampleActivity : AppCompatActivity() {
     }
 }
 
-// Fair use note:
-// This library is for resolving the current user's own device location.
-// If you already have coordinates and need to geocode them,
-// use the BigDataCloud server SDK (api-bdc.net) with your API key:
+// Fair use policy:
+// https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api
+//
+// Only real-time coordinates from the calling device are permitted.
+// Pre-stored, cached or externally-sourced coordinates are NOT allowed and
+// will result in a 402 error and IP ban.
+//
+// Need to geocode coordinates you already have? Use the server-side API —
+// it includes 50,000 free queries/month with an API key:
 // https://www.bigdatacloud.com/docs/sdks
 
 // Example 3: Roaming detection (no location permission needed)

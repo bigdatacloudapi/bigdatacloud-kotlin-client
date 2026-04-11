@@ -91,14 +91,20 @@ class BigDataCloudClient(
         }
     }
 
-    // Fair use note:
-    // This library uses api.bigdatacloud.net — a free, no-key endpoint intended
-    // for client-side use only (resolving the current user's own device location).
+    // Fair use — no coordinate override provided intentionally.
     //
-    // If you already have coordinates and need to geocode them server-side,
-    // use the BigDataCloud server SDK (api-bdc.net) with your API key instead.
-    // Routing pre-known coordinates through the free client endpoint circumvents
-    // the usage tracking that sustains the free tier for everyone.
+    // This API is governed by BigDataCloud's Free Client-Side API Fair Use Policy:
+    // https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api
+    //
+    // Key rules:
+    // - Client-side use ONLY. Requests must originate from the device whose location is being resolved.
+    // - Real-time coordinates ONLY. Only the current, live location of the calling device is permitted.
+    //   Pre-stored, cached, or externally-sourced coordinates are NOT allowed.
+    // - Coordinates must be obtained with user consent via platform geolocation APIs (GPS/WiFi).
+    //
+    // Violations result in a 402 error and IP ban.
+    // If your use case doesn't fit, use the server-side API (50,000 free queries/month with an API key):
+    // https://www.bigdatacloud.com/docs/sdks
 
     // MARK: - Roaming Detection
 
