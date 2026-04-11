@@ -92,16 +92,22 @@ class BigDataCloudClient(
     }
 
     /**
-     * Resolves specific GPS coordinates to a place name.
+     * Resolves specific coordinates to a place name.
      *
      * Use this when your app already has coordinates from another source.
      * For automatic location detection, use [reverseGeocode] instead.
+     *
+     * Pass the [accuracy] that matches how the coordinates were obtained,
+     * so callers can correctly label the result to users.
      */
-    suspend fun reverseGeocode(latitude: Double, longitude: Double): GeocodeResult =
-        withContext(Dispatchers.IO) {
-            val response = ApiClient.reverseGeocode(latitude, longitude, localityLanguage)
-            GeocodeResult(response, AccuracyLevel.FINE)
-        }
+    suspend fun reverseGeocode(
+        latitude: Double,
+        longitude: Double,
+        accuracy: AccuracyLevel = AccuracyLevel.FINE
+    ): GeocodeResult = withContext(Dispatchers.IO) {
+        val response = ApiClient.reverseGeocode(latitude, longitude, localityLanguage)
+        GeocodeResult(response, accuracy)
+    }
 
     // MARK: - Roaming Detection
 

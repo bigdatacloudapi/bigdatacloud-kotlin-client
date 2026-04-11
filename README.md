@@ -77,8 +77,12 @@ if (roaming.isRoaming == true) {
 
 ```kotlin
 // When your app already has coordinates
-val result = client.reverseGeocode(latitude = -33.87, longitude = 151.21)
-// result.accuracy is always FINE when coordinates are provided directly
+// Pass the accuracy that reflects how you obtained the coordinates
+val result = client.reverseGeocode(
+    latitude = -33.87,
+    longitude = 151.21,
+    accuracy = AccuracyLevel.FINE  // or COARSE if from network/cell
+)
 ```
 
 ## Requirements
