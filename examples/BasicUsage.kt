@@ -66,15 +66,11 @@ class ExampleActivity : AppCompatActivity() {
     }
 }
 
-// Example 2: Using known coordinates
-suspend fun geocodeKnownCoordinates(client: BigDataCloudClient) {
-    // Pass the accuracy that reflects how you obtained the coordinates
-    val result = client.reverseGeocode(
-        latitude = -33.8688,
-        longitude = 151.2093,
-        accuracy = AccuracyLevel.FINE  // or COARSE if from network/cell
-    )
-    println("${result.response.city}, ${result.response.countryName} (${result.accuracy})")
+// Fair use note:
+// This library is for resolving the current user's own device location.
+// If you already have coordinates and need to geocode them,
+// use the BigDataCloud server SDK (api-bdc.net) with your API key:
+// https://www.bigdatacloud.com/docs/sdks
 
 // Example 3: Roaming detection (no location permission needed)
 suspend fun checkRoaming(client: BigDataCloudClient) {
