@@ -36,8 +36,11 @@ jobs:
         run: ./gradlew :library:testReleaseUnitTest
 
       - name: Verify publishing configuration
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: unused
+          ORG_GRADLE_PROJECT_mavenCentralPassword: unused
         run: |
-          ./gradlew :library:publishToMavenLocal -PRELEASE_SIGNING_ENABLED=false
+          ./gradlew :library:publishToMavenLocal
           echo "Checking for published artifacts..."
           ls -la ~/.m2/repository/com/bigdatacloud/bigdatacloud-client/1.0.1/
           # Check that required artifacts exist

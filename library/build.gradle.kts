@@ -41,7 +41,12 @@ dependencies {
 
 mavenPublishing {
     publishToMavenCentral(com.vanniktech.maven.publish.SonatypeHost.CENTRAL_PORTAL, automaticRelease = false)
-    signAllPublications()
+    
+    // Only sign when credentials are available (for releases)
+    val signingKey = providers.environmentVariable("ORG_GRADLE_PROJECT_signingInMemoryKey")
+    if (signingKey.isPresent) {
+        signAllPublications()
+    }
     
     coordinates("com.bigdatacloud", "bigdatacloud-client", providers.gradleProperty("VERSION_NAME").get())
     
