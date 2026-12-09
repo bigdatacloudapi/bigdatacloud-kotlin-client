@@ -4,49 +4,61 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
-import android.location.Location
+import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import com.bigdatacloud.api.ApiClient
-import com.bigdatacloud.models.*
+import com.bigdatacloud.models.ReverseGeocodeResponse
 import com.google.android.gms.location.*
+import com.google.android.gms.tasks.CancellationToken
+import com.google.android.gms.tasks.CancellationTokenSource
+import com.google.android.gms.tasks.OnTokenCanceledListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /**
- * Official Kotlin/Android client for BigDataCloud free APIs.
+ * Official Kotlin/Android client for BigDataCloud's free reverse geocoding API.
  *
  * No API key required. Uses `api.bigdatacloud.net`.
  *
+ * They resolve the current device's real-time GPS location only.
+ * See [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis).
+ *
  * ## Location strategy
- * 1. **Fine location (GPS)** — always requested first. Best accuracy.
- * 2. **Coarse location (network/cell)** — used automatically when GPS accuracy
- *    is reduced or FINE permission was denied but COARSE was granted.
- * 3. **IP-based** — only when the user denies all location access. Always
- *    indicated via [AccuracyLevel.IP_BASED]. Never use as a deliberate shortcut.
+ * 1. **Fine location (GPS)** — always requested first with fresh fix (maximumAge 0).
+ * 2. **Coarse location (network/cell)** — used automatically when FINE permission
+ *    is denied but COARSE was granted.
+ * 3. **IP-based** — only when the user denies all location access. Result's
+ *    `lookupSource` will be `IP_GEOLOCATION`. Always inform the user and encourage
+ *    them to grant location permission for accurate results.
  *
  * ## Usage
  * ```kotlin
  * val client = BigDataCloudClient(context)
  *
  * // In a coroutine or suspend function:
- * val result = client.reverseGeocode()
- * Log.d("BDC", "${result.response.city} — accuracy: ${result.accuracy}")
- *
- * val roaming = client.amIRoaming()
- * Log.d("BDC", "Roaming: ${roaming.isRoaming}")
+ * val response = client.reverseGeocode()
+ * Log.d("BDC", "${response.city}, ${response.countryName}")
+ * Log.d("BDC", "Source: ${response.lookupSource}")
  * ```
  *
  * ## Permissions
- * Add to your `AndroidManifest.xml`:
+ * Your app must declare and request at runtime:
  * ```xml
  * <uses-permission android:name="android.permission.INTERNET" />
  * <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
  * <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
  * ```
- * Request permissions from the user at runtime before calling [reverseGeocode].
+ * The library itself does NOT declare location permissions in its manifest,
+ * so your app must add them.
+ *
+ * ## Fair Use
+ * This library is for CLIENT-SIDE use only. It resolves the current device's
+ * real-time GPS location. Do not cache coordinates or use externally-sourced
+ * coordinates with this endpoint. Violations result in HTTP 402 and IP ban.
+ *
+ * For server-side use, see [BigDataCloud SDKs](https://www.bigdatacloud.com/docs/sdks).
  */
 class BigDataCloudClient(
     private val context: Context,
@@ -55,73 +67,32 @@ class BigDataCloudClient(
     private val fusedLocation: FusedLocationProviderClient =
         LocationServices.getFusedLocationProviderClient(context)
 
-    // MARK: - Reverse Geocoding
-
     /**
      * Resolves the device's current location to a readable place name.
      *
-     * Requests fine GPS location first. Falls back to coarse if FINE is denied
-     * but COARSE is granted. If all location is denied, falls back to IP-based
-     * geocoding — clearly indicated via [AccuracyLevel.IP_BASED] in the result.
+     * Requests a fresh GPS fix (maximumAge 0) if FINE_LOCATION is granted,
+     * or network location if only COARSE_LOCATION is granted. If all location
+     * permissions are denied or unavailable, calls the endpoint with no coordinates
+     * (IP geolocation fallback).
      *
-     * > **Important:** If accuracy is [AccuracyLevel.IP_BASED], inform the user
-     * > and encourage them to grant location permission. Never present IP-based
-     * > results as if they were GPS-based.
+     * This function supports coroutine cancellation: cancelling the coroutine
+     * will also cancel the location request.
      *
-     * @return [GeocodeResult] containing the response and accuracy level.
+     * @return [ReverseGeocodeResponse] with `lookupSource` indicating how the
+     *         location was obtained (COORDINATES or IP_GEOLOCATION).
+     * @throws BigDataCloudException on API errors (400, 402, etc.) or network failures.
      */
-    suspend fun reverseGeocode(): GeocodeResult = withContext(Dispatchers.IO) {
-        val location = getBestLocation()
-        if (location != null) {
-            val accuracy = accuracyLevel(location)
-            val response = ApiClient.reverseGeocode(
-                latitude = location.latitude,
-                longitude = location.longitude,
-                localityLanguage = localityLanguage
-            )
-            GeocodeResult(response, accuracy)
-        } else {
-            // All location denied — IP-based fallback
-            val response = ApiClient.reverseGeocode(
-                latitude = null,
-                longitude = null,
-                localityLanguage = localityLanguage
-            )
-            GeocodeResult(response, AccuracyLevel.IP_BASED)
-        }
+    suspend fun reverseGeocode(): ReverseGeocodeResponse = withContext(Dispatchers.IO) {
+        val location = getCurrentLocation()
+        ApiClient.reverseGeocode(
+            latitude = location?.latitude,
+            longitude = location?.longitude,
+            localityLanguage = localityLanguage
+        )
     }
-
-    // Fair use — no coordinate override provided intentionally.
-    //
-    // This API is governed by BigDataCloud's Free Client-Side API Fair Use Policy:
-    // https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api
-    //
-    // Key rules:
-    // - Client-side use ONLY. Requests must originate from the device whose location is being resolved.
-    // - Real-time coordinates ONLY. Only the current, live location of the calling device is permitted.
-    //   Pre-stored, cached, or externally-sourced coordinates are NOT allowed.
-    // - Coordinates must be obtained with user consent via platform geolocation APIs (GPS/WiFi).
-    //
-    // Violations result in a 402 error and IP ban.
-    // If your use case doesn't fit, use the server-side API (50,000 free queries/month with an API key):
-    // https://www.bigdatacloud.com/docs/sdks
-
-    // MARK: - Roaming Detection
-
-    /**
-     * Checks whether the device is currently roaming.
-     *
-     * Compares the IP-detected country with the SIM's registered country.
-     * No location permission required.
-     */
-    suspend fun amIRoaming(): RoamingResponse = withContext(Dispatchers.IO) {
-        ApiClient.amIRoaming()
-    }
-
-    // MARK: - Internal location helpers
 
     @SuppressLint("MissingPermission")
-    private suspend fun getBestLocation(): Location? {
+    private suspend fun getCurrentLocation(): android.location.Location? {
         val hasFine = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
@@ -132,32 +103,40 @@ class BigDataCloudClient(
 
         if (!hasFine && !hasCoarse) return null
 
-        // Request fine if available, coarse otherwise
         val priority = if (hasFine)
-            Priority.PRIORITY_HIGH_ACCURACY      // GPS
+            Priority.PRIORITY_HIGH_ACCURACY
         else
-            Priority.PRIORITY_BALANCED_POWER_ACCURACY  // Network/cell
+            Priority.PRIORITY_BALANCED_POWER_ACCURACY
 
         return suspendCancellableCoroutine { cont ->
+            val tokenSource = CancellationTokenSource()
+            
+            cont.invokeOnCancellation {
+                tokenSource.cancel()
+            }
+            
             val request = CurrentLocationRequest.Builder()
                 .setPriority(priority)
-                .setMaxUpdateAgeMillis(10_000L)
+                .setMaxUpdateAgeMillis(0)
                 .setDurationMillis(10_000L)
                 .build()
 
-            fusedLocation.getCurrentLocation(request, null)
+            fusedLocation.getCurrentLocation(request, tokenSource.token)
                 .addOnSuccessListener { location ->
-                    cont.resume(location)
+                    if (cont.isActive) {
+                        cont.resume(location)
+                    }
                 }
                 .addOnFailureListener { e ->
-                    // Location request failed — fall back to IP
-                    cont.resume(null)
+                    if (cont.isActive) {
+                        cont.resume(null)
+                    }
+                }
+                .addOnCanceledListener {
+                    if (cont.isActive) {
+                        cont.resume(null)
+                    }
                 }
         }
-    }
-
-    private fun accuracyLevel(location: Location): AccuracyLevel {
-        // < 100m horizontal accuracy = fine GPS
-        return if (location.accuracy < 100f) AccuracyLevel.FINE else AccuracyLevel.COARSE
     }
 }

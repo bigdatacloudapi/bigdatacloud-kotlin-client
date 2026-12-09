@@ -1,7 +1,3 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Required for API calls -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Location permissions — must also be requested at runtime -->
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Host app must declare location permissions in its manifest and request at runtime -->
 </manifest>
