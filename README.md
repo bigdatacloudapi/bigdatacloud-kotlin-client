@@ -7,9 +7,9 @@ Official Kotlin/Android client for BigDataCloud's free client-side reverse geoco
 
 **No API key required.** Uses `api.bigdatacloud.net`.
 
-> This library is for CLIENT-SIDE use only. They resolve the current device's real-time GPS location only. See the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis).
+> This library is for CLIENT-SIDE use only. They resolve the current device's real-time GPS location only. See the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
 >
-> For server-side use or when you already have coordinates from another source, use the keyed BigDataCloud API and [server-side SDKs](https://www.bigdatacloud.com/docs/sdks) instead.
+> For server-side use or when you already have coordinates from another source, use the [keyed Reverse Geocoding API](https://www.bigdatacloud.com/docs/reverse-geocoding/reverse-geocode-to-city-api) and [server-side SDKs](https://www.bigdatacloud.com/docs/sdks) instead.
 
 ## Installation
 
@@ -155,7 +155,7 @@ job.cancel()
 
 ## Fair Use Policy
 
-This library uses `api.bigdatacloud.net`, governed by BigDataCloud's [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis).
+This library uses `api.bigdatacloud.net`, governed by BigDataCloud's [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
 
 **Key rules:**
 

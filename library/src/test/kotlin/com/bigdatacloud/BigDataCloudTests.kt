@@ -7,7 +7,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 /**
- * Unit tests for API parsing with recorded fixtures.
+ * Unit tests for API parsing and error handling with recorded fixtures.
  * Run with: ./gradlew test
  * 
  * These tests do NOT hit the live API — they use recorded responses.
@@ -64,7 +64,7 @@ class BigDataCloudTests {
             """.trimIndent()
         )
 
-        val response = parseReverseGeocodeForTest(json)
+        val response = ApiClient.parseReverseGeocode(json)
 
         assertEquals(-34.9285, response.latitude, 0.0001)
         assertEquals(138.6007, response.longitude, 0.0001)
@@ -115,7 +115,7 @@ class BigDataCloudTests {
             """.trimIndent()
         )
 
-        val response = parseReverseGeocodeForTest(json)
+        val response = ApiClient.parseReverseGeocode(json)
 
         assertEquals(LookupSource.COORDINATES, response.lookupSource)
         assertNull(response.city)
@@ -152,11 +152,51 @@ class BigDataCloudTests {
             """.trimIndent()
         )
 
-        val response = parseReverseGeocodeForTest(json)
+        val response = ApiClient.parseReverseGeocode(json)
 
         assertEquals(LookupSource.IP_GEOLOCATION, response.lookupSource)
         assertEquals("San Francisco", response.city)
         assertEquals("US", response.countryCode)
+    }
+
+    @Test
+    fun `Error 400 with body`() {
+        val errorBody = """{"status":401,"description":"invalid coordinates: latitude must be between -90 and 90"}"""
+        
+        val exception = ApiClient.errorFor(400, errorBody)
+        
+        assertEquals(400, exception.statusCode)
+        assertTrue(exception.message!!.contains("Invalid coordinates"))
+        assertTrue(exception.message!!.contains("latitude must be between -90 and 90"))
+    }
+
+    @Test
+    fun `Error 400 without body`() {
+        val exception = ApiClient.errorFor(400, null)
+        
+        assertEquals(400, exception.statusCode)
+        assertEquals("Invalid coordinates: Invalid coordinates", exception.message)
+    }
+
+    @Test
+    fun `Error 402 fair-use violation`() {
+        val exception = ApiClient.errorFor(402, null)
+        
+        assertEquals(402, exception.statusCode)
+        assertTrue(exception.message!!.contains("Fair-use policy violation"))
+        assertTrue(exception.message!!.contains("temporarily banned"))
+        assertTrue(exception.message!!.contains("free-client-side-reverse-geocoding-api"))
+    }
+
+    @Test
+    fun `Error 500 generic`() {
+        val errorBody = """{"status":500,"description":"Internal server error"}"""
+        
+        val exception = ApiClient.errorFor(500, errorBody)
+        
+        assertEquals(500, exception.statusCode)
+        assertTrue(exception.message!!.contains("API error HTTP 500"))
+        assertTrue(exception.message!!.contains("Internal server error"))
     }
 
     @Test
@@ -195,7 +235,7 @@ class BigDataCloudTests {
             """.trimIndent()
         )
 
-        val response = parseReverseGeocodeForTest(json)
+        val response = ApiClient.parseReverseGeocode(json)
 
         assertEquals("36061", response.fips)
         assertNull(response.csdCode)
@@ -217,7 +257,7 @@ class BigDataCloudTests {
             """.trimIndent()
         )
 
-        val response = parseReverseGeocodeForTest(json)
+        val response = ApiClient.parseReverseGeocode(json)
 
         assertNull(response.localityLanguageRequested)
         assertNull(response.continent)
@@ -247,65 +287,10 @@ class BigDataCloudTests {
             """.trimIndent()
         )
 
-        val response = parseReverseGeocodeForTest(json)
+        val response = ApiClient.parseReverseGeocode(json)
 
         assertEquals(1, response.localityInfo.informative.size)
         assertEquals("Test Area", response.localityInfo.informative[0].name)
         assertNull(response.localityInfo.informative[0].adminLevel)
-    }
-
-    // Helper method that mimics ApiClient's parsing logic for testing
-    private fun parseReverseGeocodeForTest(j: JSONObject): ReverseGeocodeResponse {
-        val adminArray = j.optJSONObject("localityInfo")
-            ?.optJSONArray("administrative")
-        val informativeArray = j.optJSONObject("localityInfo")
-            ?.optJSONArray("informative")
-
-        return ReverseGeocodeResponse(
-            latitude = j.optDouble("latitude", 0.0),
-            longitude = j.optDouble("longitude", 0.0),
-            lookupSource = LookupSource.fromApiString(j.optString("lookupSource", "ip geolocation")),
-            localityLanguageRequested = j.optString("localityLanguageRequested").takeIf { it.isNotEmpty() },
-            continent = j.optString("continent").takeIf { it.isNotEmpty() },
-            continentCode = j.optString("continentCode").takeIf { it.isNotEmpty() },
-            countryName = j.optString("countryName").takeIf { it.isNotEmpty() },
-            countryCode = j.optString("countryCode").takeIf { it.isNotEmpty() },
-            principalSubdivision = j.optString("principalSubdivision").takeIf { it.isNotEmpty() },
-            principalSubdivisionCode = j.optString("principalSubdivisionCode").takeIf { it.isNotEmpty() },
-            city = j.optString("city").takeIf { it.isNotEmpty() },
-            locality = j.optString("locality").takeIf { it.isNotEmpty() },
-            postcode = j.optString("postcode").takeIf { it.isNotEmpty() },
-            plusCode = j.optString("plusCode").takeIf { it.isNotEmpty() },
-            fips = j.optString("fips").takeIf { it.isNotEmpty() },
-            csdCode = j.optString("csdCode").takeIf { it.isNotEmpty() },
-            localityInfo = LocalityInfo(
-                administrative = adminArray?.let { arr ->
-                    (0 until arr.length()).map { i ->
-                        val a = arr.getJSONObject(i)
-                        AdministrativeArea(
-                            name = a.optString("name"),
-                            description = a.optString("description"),
-                            isoName = a.optString("isoName").takeIf { it.isNotEmpty() },
-                            isoCode = a.optString("isoCode").takeIf { it.isNotEmpty() },
-                            adminLevel = if (a.has("adminLevel")) a.optInt("adminLevel") else null,
-                            order = a.optInt("order")
-                        )
-                    }
-                } ?: emptyList(),
-                informative = informativeArray?.let { arr ->
-                    (0 until arr.length()).map { i ->
-                        val a = arr.getJSONObject(i)
-                        AdministrativeArea(
-                            name = a.optString("name"),
-                            description = a.optString("description"),
-                            isoName = a.optString("isoName").takeIf { it.isNotEmpty() },
-                            isoCode = a.optString("isoCode").takeIf { it.isNotEmpty() },
-                            adminLevel = if (a.has("adminLevel")) a.optInt("adminLevel") else null,
-                            order = a.optInt("order")
-                        )
-                    }
-                } ?: emptyList()
-            )
-        )
     }
 }

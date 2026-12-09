@@ -4,14 +4,11 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import com.bigdatacloud.api.ApiClient
 import com.bigdatacloud.models.ReverseGeocodeResponse
 import com.google.android.gms.location.*
-import com.google.android.gms.tasks.CancellationToken
 import com.google.android.gms.tasks.CancellationTokenSource
-import com.google.android.gms.tasks.OnTokenCanceledListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -23,7 +20,7 @@ import kotlin.coroutines.resume
  * No API key required. Uses `api.bigdatacloud.net`.
  *
  * They resolve the current device's real-time GPS location only.
- * See [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis).
+ * See [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
  *
  * ## Location strategy
  * 1. **Fine location (GPS)** — always requested first with fresh fix (maximumAge 0).
@@ -56,7 +53,7 @@ import kotlin.coroutines.resume
  * ## Fair Use
  * This library is for CLIENT-SIDE use only. It resolves the current device's
  * real-time GPS location. Do not cache coordinates or use externally-sourced
- * coordinates with this endpoint. Violations result in HTTP 402 and IP ban.
+ * coordinates with this endpoint. Violations result in HTTP 402 and temporary IP ban.
  *
  * For server-side use, see [BigDataCloud SDKs](https://www.bigdatacloud.com/docs/sdks).
  */

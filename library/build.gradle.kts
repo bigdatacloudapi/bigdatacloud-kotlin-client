@@ -1,8 +1,7 @@
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
-    `maven-publish`
-    signing
+    id("com.vanniktech.maven.publish")
 }
 
 android {
@@ -47,62 +46,37 @@ dependencies {
     testImplementation("org.json:json:20231013")
 }
 
-publishing {
-    publications {
-        create<MavenPublication>("release") {
-            groupId = "com.bigdatacloud"
-            artifactId = "bigdatacloud-client"
-            version = "1.0.1"
-            
-            afterEvaluate {
-                from(components["release"])
-            }
-            
-            pom {
-                name.set("BigDataCloud Kotlin Client")
-                description.set("Official Kotlin/Android client for BigDataCloud's free client-side reverse geocoding API")
-                url.set("https://github.com/bigdatacloudapi/bigdatacloud-kotlin-client")
-                
-                licenses {
-                    license {
-                        name.set("MIT License")
-                        url.set("https://opensource.org/licenses/MIT")
-                    }
-                }
-                
-                developers {
-                    developer {
-                        organization.set("BigDataCloud")
-                        organizationUrl.set("https://www.bigdatacloud.com")
-                    }
-                }
-                
-                scm {
-                    connection.set("scm:git:git://github.com/bigdatacloudapi/bigdatacloud-kotlin-client.git")
-                    developerConnection.set("scm:git:ssh://github.com/bigdatacloudapi/bigdatacloud-kotlin-client.git")
-                    url.set("https://github.com/bigdatacloudapi/bigdatacloud-kotlin-client")
-                }
-            }
-        }
-    }
+mavenPublishing {
+    publishToMavenCentral(com.vanniktech.maven.publish.SonatypeHost.CENTRAL_PORTAL, automaticRelease = false)
+    signAllPublications()
     
-    repositories {
-        maven {
-            name = "CentralPortal"
-            url = uri("https://central.sonatype.com/api/v1/publisher/upload")
-            credentials {
-                username = System.getenv("MAVEN_CENTRAL_USERNAME")
-                password = System.getenv("MAVEN_CENTRAL_PASSWORD")
+    coordinates("com.bigdatacloud", "bigdatacloud-client", "1.0.1")
+    
+    pom {
+        name.set("BigDataCloud Kotlin Client")
+        description.set("Official Kotlin/Android client for BigDataCloud's free client-side reverse geocoding API")
+        inceptionYear.set("2024")
+        url.set("https://github.com/bigdatacloudapi/bigdatacloud-kotlin-client")
+        
+        licenses {
+            license {
+                name.set("MIT License")
+                url.set("https://opensource.org/licenses/MIT")
+                distribution.set("repo")
             }
         }
-    }
-}
-
-signing {
-    val signingKey = System.getenv("SIGNING_KEY")
-    val signingPassword = System.getenv("SIGNING_PASSWORD")
-    if (signingKey != null && signingPassword != null) {
-        useInMemoryPgpKeys(signingKey, signingPassword)
-        sign(publishing.publications["release"])
+        
+        developers {
+            developer {
+                organization.set("BigDataCloud")
+                organizationUrl.set("https://www.bigdatacloud.com")
+            }
+        }
+        
+        scm {
+            url.set("https://github.com/bigdatacloudapi/bigdatacloud-kotlin-client")
+            connection.set("scm:git:git://github.com/bigdatacloudapi/bigdatacloud-kotlin-client.git")
+            developerConnection.set("scm:git:ssh://git@github.com/bigdatacloudapi/bigdatacloud-kotlin-client.git")
+        }
     }
 }

@@ -103,11 +103,11 @@ suspend fun resolveCancellable(client: BigDataCloudClient) {
 }
 
 // Fair Use Policy:
-// https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis
+// https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api
 //
 // This library resolves the current device's real-time GPS location only.
 // Pre-stored, cached, or externally-sourced coordinates are NOT allowed and
-// will result in a 402 error and IP ban.
+// will result in a 402 error and temporary IP ban.
 //
 // For server-side use, see the keyed BigDataCloud API and SDKs:
 // https://www.bigdatacloud.com/docs/sdks

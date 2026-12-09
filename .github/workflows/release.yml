@@ -5,6 +5,9 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -13,6 +16,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v3
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -26,36 +32,59 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Extract version from tag
+        id: get_version
+        run: |
+          TAG_VERSION="${GITHUB_REF#refs/tags/v}"
+          echo "VERSION=$TAG_VERSION" >> $GITHUB_OUTPUT
+
+      - name: Verify version matches gradle.properties
+        run: |
+          TAG_VERSION="${{ steps.get_version.outputs.VERSION }}"
+          if ! grep -q "1.0.1" library/build.gradle.kts; then
+            echo "ERROR: Tag version $TAG_VERSION does not match version in library/build.gradle.kts (1.0.1)"
+            exit 1
+          fi
+
       - name: Build and test
         run: |
           ./gradlew :library:assembleRelease
           ./gradlew :library:testReleaseUnitTest
 
-      - name: Publish to Maven Central
+      - name: Publish to Maven Central Portal
         env:
-          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
         run: |
-          ./gradlew :library:publishReleasePublicationToCentralPortalRepository
+          if [ -z "$ORG_GRADLE_PROJECT_mavenCentralUsername" ] || [ -z "$ORG_GRADLE_PROJECT_mavenCentralPassword" ]; then
+            echo "ERROR: MAVEN_CENTRAL_USERNAME or MAVEN_CENTRAL_PASSWORD not set"
+            exit 1
+          fi
+          if [ -z "$ORG_GRADLE_PROJECT_signingInMemoryKey" ] || [ -z "$ORG_GRADLE_PROJECT_signingInMemoryKeyPassword" ]; then
+            echo "ERROR: SIGNING_KEY or SIGNING_PASSWORD not set"
+            exit 1
+          fi
+          ./gradlew :library:publishToMavenCentral
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
           files: library/build/outputs/aar/*.aar
           body: |
-            Release ${{ github.ref_name }}
+            Release ${{ steps.get_version.outputs.VERSION }}
             
             See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details.
             
             ## Maven Central
             
-            This release has been published to Maven Central. It may take a few hours to sync.
+            This release has been staged on the Sonatype Central Portal; publish it there to release.
+            Once published, it may take a few hours to sync.
             
             ```kotlin
             dependencies {
-                implementation("com.bigdatacloud:bigdatacloud-client:${{ github.ref_name }}")
+                implementation("com.bigdatacloud:bigdatacloud-client:${{ steps.get_version.outputs.VERSION }}")
             }
             ```
         env:

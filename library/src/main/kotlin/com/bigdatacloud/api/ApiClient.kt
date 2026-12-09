@@ -7,6 +7,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 
 private const val BASE_URL = "https://api.bigdatacloud.net/data/"
 private const val TIMEOUT_MS = 30_000
@@ -23,7 +24,7 @@ internal object ApiClient {
         localityLanguage: String
     ): ReverseGeocodeResponse {
         val params = buildString {
-            append("localityLanguage=").append(localityLanguage)
+            append("localityLanguage=").append(URLEncoder.encode(localityLanguage, "UTF-8"))
             if (latitude != null && longitude != null) {
                 append("&latitude=").append(latitude)
                 append("&longitude=").append(longitude)
@@ -50,27 +51,7 @@ internal object ApiClient {
                     null
                 }
                 
-                val errorJson = errorBody?.let { 
-                    try { JSONObject(it) } catch (e: Exception) { null }
-                }
-                
-                val errorMessage = when (code) {
-                    400 -> {
-                        val desc = errorJson?.optString("description") ?: "Invalid coordinates"
-                        "Invalid coordinates: $desc"
-                    }
-                    402 -> {
-                        "Fair-use policy violation: Your IP has been temporarily banned. " +
-                        "This endpoint is for client-side use only with real-time GPS coordinates. " +
-                        "See https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis"
-                    }
-                    else -> {
-                        val desc = errorJson?.optString("description") ?: "API error"
-                        "API error HTTP $code: $desc"
-                    }
-                }
-                
-                throw BigDataCloudException(errorMessage, code)
+                throw errorFor(code, errorBody)
             }
             val body = conn.inputStream.bufferedReader().readText()
             return JSONObject(body)
@@ -83,7 +64,31 @@ internal object ApiClient {
         }
     }
 
-    private fun parseReverseGeocode(j: JSONObject): ReverseGeocodeResponse {
+    internal fun errorFor(code: Int, errorBody: String?): BigDataCloudException {
+        val errorJson = errorBody?.let { 
+            try { JSONObject(it) } catch (e: Exception) { null }
+        }
+        
+        val errorMessage = when (code) {
+            400 -> {
+                val desc = errorJson?.optString("description") ?: "Invalid coordinates"
+                "Invalid coordinates: $desc"
+            }
+            402 -> {
+                "Fair-use policy violation: Your IP has been temporarily banned. " +
+                "This endpoint is for client-side use only with real-time GPS coordinates. " +
+                "See https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api"
+            }
+            else -> {
+                val desc = errorJson?.optString("description") ?: "API error"
+                "API error HTTP $code: $desc"
+            }
+        }
+        
+        return BigDataCloudException(errorMessage, code)
+    }
+
+    internal fun parseReverseGeocode(j: JSONObject): ReverseGeocodeResponse {
         val adminArray = j.optJSONObject("localityInfo")
             ?.optJSONArray("administrative")
         val informativeArray = j.optJSONObject("localityInfo")
