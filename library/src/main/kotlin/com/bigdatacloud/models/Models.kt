@@ -1,42 +1,44 @@
 package com.bigdatacloud.models
 
+
 /**
  * Describes how the location used for geocoding was obtained.
- * Always prefer [FINE] — [IP_BASED] is a last-resort fallback only.
+ * Mapped from API's `lookupSource` field.
  */
-enum class AccuracyLevel {
-    /** GPS coordinates used — highest accuracy. */
-    FINE,
-
-    /**
-     * Network or cell-tower coordinates used — lower accuracy but still real device location.
-     * Only used when fine location permission is denied.
-     */
-    COARSE,
-
-    /**
-     * No coordinates available. The server uses the caller's IP address to estimate location.
-     * This is a degraded fallback — not a feature. Always inform the user and encourage
-     * them to grant location permission.
-     */
-    IP_BASED
+enum class LookupSource {
+    /** GPS coordinates were used. */
+    COORDINATES,
+    
+    /** IP geolocation was used as fallback. */
+    IP_GEOLOCATION;
+    
+    companion object {
+        fun fromApiString(value: String): LookupSource = when (value) {
+            "coordinates" -> COORDINATES
+            "ip geolocation" -> IP_GEOLOCATION
+            else -> IP_GEOLOCATION
+        }
+    }
 }
 
 /** Response from the free reverse geocoding endpoint. */
 data class ReverseGeocodeResponse(
-    val city: String = "",
-    /** Locality name (e.g. suburb or district). Mapped from `localityName` in JSON. */
-    val locality: String = "",
-    val postcode: String = "",
-    val plusCode: String = "",
-    val principalSubdivision: String = "",
-    val principalSubdivisionCode: String = "",
-    val countryName: String = "",
-    /** ISO 3166-1 alpha-2 country code. */
-    val countryCode: String = "",
-    val continent: String = "",
-    val continentCode: String = "",
-    val isEuropeanUnion: Boolean = false,
+    val latitude: Double,
+    val longitude: Double,
+    val lookupSource: LookupSource,
+    val localityLanguageRequested: String? = null,
+    val continent: String? = null,
+    val continentCode: String? = null,
+    val countryName: String? = null,
+    val countryCode: String? = null,
+    val principalSubdivision: String? = null,
+    val principalSubdivisionCode: String? = null,
+    val city: String? = null,
+    val locality: String? = null,
+    val postcode: String? = null,
+    val plusCode: String? = null,
+    val fips: String? = null,
+    val csdCode: String? = null,
     val localityInfo: LocalityInfo = LocalityInfo()
 )
 
@@ -50,32 +52,13 @@ data class AdministrativeArea(
     val description: String = "",
     val isoName: String? = null,
     val isoCode: String? = null,
-    val adminLevel: Int = 0,
+    val adminLevel: Int? = null,
     val order: Int = 0
-)
-
-/** Response from the am-i-roaming endpoint. */
-data class RoamingResponse(
-    /** True when the IP-detected country differs from the SIM's registered country. */
-    val isRoaming: Boolean? = null,
-    /** Country code detected from the caller's IP address. */
-    val roamingCountryCode: String? = null,
-    val roamingCountryName: String? = null,
-    /** Country code where the SIM is registered. */
-    val simRegisteredCountryCode: String? = null,
-    val simRegisteredCountryName: String? = null
-)
-
-/** A geocoding result together with the accuracy level of the location used. */
-data class GeocodeResult(
-    /** The resolved location data. */
-    val response: ReverseGeocodeResponse,
-    /** How the location was determined. */
-    val accuracy: AccuracyLevel
 )
 
 /** Thrown when the BigDataCloud API returns an error. */
 class BigDataCloudException(
     message: String,
-    val statusCode: Int = 0
-) : Exception(message)
+    val statusCode: Int = 0,
+    cause: Throwable? = null
+) : Exception(message, cause)
