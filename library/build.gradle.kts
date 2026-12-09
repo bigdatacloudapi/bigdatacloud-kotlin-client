@@ -43,12 +43,12 @@ mavenPublishing {
     publishToMavenCentral(com.vanniktech.maven.publish.SonatypeHost.CENTRAL_PORTAL, automaticRelease = false)
     signAllPublications()
     
-    coordinates("com.bigdatacloud", "bigdatacloud-client", "1.0.1")
+    coordinates("com.bigdatacloud", "bigdatacloud-client", providers.gradleProperty("VERSION_NAME").get())
     
     pom {
         name.set("BigDataCloud Kotlin Client")
         description.set("Official Kotlin/Android client for BigDataCloud's free client-side reverse geocoding API")
-        inceptionYear.set("2024")
+        inceptionYear.set("2026")
         url.set("https://github.com/bigdatacloudapi/bigdatacloud-kotlin-client")
         
         licenses {
@@ -61,6 +61,10 @@ mavenPublishing {
         
         developers {
             developer {
+                id.set("bigdatacloud")
+                name.set("BigDataCloud Pty Ltd")
+                email.set("support@bigdatacloud.com")
+                url.set("https://www.bigdatacloud.com")
                 organization.set("BigDataCloud")
                 organizationUrl.set("https://www.bigdatacloud.com")
             }

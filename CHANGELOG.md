@@ -6,7 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [1.0.1] - 2026-12-09 (Unreleased)
+## [1.0.1] - 2026-12-09
 
 ### Fixed
 - **Data models**: Use correct API field `locality` (was incorrectly `localityName`)

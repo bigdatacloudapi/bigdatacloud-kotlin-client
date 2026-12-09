@@ -41,8 +41,9 @@ jobs:
       - name: Verify version matches gradle.properties
         run: |
           TAG_VERSION="${{ steps.get_version.outputs.VERSION }}"
-          if ! grep -q "1.0.1" library/build.gradle.kts; then
-            echo "ERROR: Tag version $TAG_VERSION does not match version in library/build.gradle.kts (1.0.1)"
+          GRADLE_VERSION=$(grep '^VERSION_NAME=' gradle.properties | cut -d= -f2)
+          if [ "$GRADLE_VERSION" != "$TAG_VERSION" ]; then
+            echo "ERROR: Tag version $TAG_VERSION does not match version in gradle.properties ($GRADLE_VERSION)"
             exit 1
           fi
 

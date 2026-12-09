@@ -35,6 +35,22 @@ jobs:
       - name: Run unit tests
         run: ./gradlew :library:testReleaseUnitTest
 
+      - name: Verify publishing configuration
+        run: |
+          ./gradlew :library:publishToMavenLocal -PRELEASE_SIGNING_ENABLED=false
+          echo "Checking for published artifacts..."
+          ls -la ~/.m2/repository/com/bigdatacloud/bigdatacloud-client/1.0.1/
+          # Check that required artifacts exist
+          test -f ~/.m2/repository/com/bigdatacloud/bigdatacloud-client/1.0.1/bigdatacloud-client-1.0.1.pom
+          test -f ~/.m2/repository/com/bigdatacloud/bigdatacloud-client/1.0.1/bigdatacloud-client-1.0.1.aar
+          test -f ~/.m2/repository/com/bigdatacloud/bigdatacloud-client/1.0.1/bigdatacloud-client-1.0.1-sources.jar
+          test -f ~/.m2/repository/com/bigdatacloud/bigdatacloud-client/1.0.1/bigdatacloud-client-1.0.1-javadoc.jar
+          echo "All required artifacts present"
+          # Verify POM contains required fields
+          grep -q "<name>BigDataCloud Kotlin Client</name>" ~/.m2/repository/com/bigdatacloud/bigdatacloud-client/1.0.1/bigdatacloud-client-1.0.1.pom
+          grep -q "<email>support@bigdatacloud.com</email>" ~/.m2/repository/com/bigdatacloud/bigdatacloud-client/1.0.1/bigdatacloud-client-1.0.1.pom
+          echo "POM validation passed"
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
